@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OTA Firmware Update - Thunder Gauge</title>
+  <style>
+    body { font-family: sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+    .card { background: #1e293b; padding: 30px; border-radius: 14px; width: 90%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); text-align: center; }
+    input[type="file"] { margin: 20px 0; color: #cbd5e1; }
+    button { background: #38bdf8; color: #0f172a; border: none; padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; width: 100%; font-size: 1em; }
+    button:disabled { background: #475569; cursor: not-allowed; }
+    .progress-wrap { background: #334155; border-radius: 8px; height: 18px; margin-top: 20px; overflow: hidden; display: none; }
+    .progress-bar { background: #22c55e; height: 100%; width: 0%; transition: width 0.2s; }
+    #status { margin-top: 15px; font-size: 0.9em; color: #facc15; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>⚡ อัปเดตเฟิร์มแวร์ OTA</h2>
+    <p style="color:#94a3b8; font-size:0.9em;">เลือกไฟล์ <b>thunder_gauge_lite.bin</b></p>
+    <input type="file" id="binFile" accept=".bin">
+    <button id="uploadBtn" onclick="uploadFirmware()">เริ่มอัปเดตเฟิร์มแวร์</button>
+    <div class="progress-wrap" id="pWrap"><div class="progress-bar" id="pBar"></div></div>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    function uploadFirmware() {
+      const fileInput = document.getElementById('binFile');
+      if (!fileInput.files.length) return alert('กรุณาเลือกไฟล์ .bin ก่อนครับ');
+
+      const file = fileInput.files[0];
+      const formData = new FormData();
+      formData.append('update', file);
+
+      const xhr = new XMLHttpRequest();
+      document.getElementById('uploadBtn').disabled = true;
+      document.getElementById('pWrap').style.display = 'block';
+      document.getElementById('status').innerText = 'กำลังอัปโหลด... ห้ามปิดไฟบอร์ด';
+
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) {
+          const pct = Math.round((e.loaded / e.total) * 100);
+          document.getElementById('pBar').style.width = pct + '%';
+          document.getElementById('status').innerText = `กำลังอัปโหลด: ${pct}%`;
+        }
+      };
+
+      xhr.onload = () => {
+        document.getElementById('status').innerText = xhr.status === 200 ? 'อัปเดตสำเร็จ! บอร์ดกำลังรีบูต...' : 'อัปเดตล้มเหลว!';
+      };
+
+      xhr.onerror = () => {
+        document.getElementById('status').innerText = 'เกิดข้อผิดพลาดในการเชื่อมต่อ';
+        document.getElementById('uploadBtn').disabled = false;
+      };
+
+      xhr.open('POST', '/update', true);
+      xhr.send(formData);
+    }
+  </script>
+</body>
+</html>
+

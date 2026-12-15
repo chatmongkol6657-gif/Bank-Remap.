@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Gauge Demo</title>
+  <style>
+    body { background: #090d16; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 30px 15px; }
+    .controls { margin-bottom: 20px; display: flex; gap: 10px; }
+    button { padding: 10px 16px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .btn-ble { background: #3b82f6; color: #fff; }
+    .btn-sim { background: #10b981; color: #fff; }
+    #ble-status { font-size: 0.85em; color: #94a3b8; margin-bottom: 15px; }
+  </style>
+</head>
+<body>
+  <h2>🏍️ Thunder Smart Gauge Demo</h2>
+  <div class="controls">
+    <button class="btn-ble" onclick="ble.connect()">🔵 เชื่อมต่อ BLE</button>
+    <button class="btn-sim" onclick="toggleSim()">▶️ จำลองรอบเครื่อง</button>
+  </div>
+  <div id="ble-status">สถานะ: รอการเชื่อมต่อ</div>
+
+  <!-- แทรก UI จาก kline_card.html -->
+  <div class="kline-card" style="background:#1e293b; color:#fff; padding:20px; border-radius:12px; border:1px solid #334155; width:100%; max-width:360px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+      <span style="font-weight:bold; color:#38bdf8;">🔌 K-Line ECU Status</span>
+      <span id="kl-badge" style="padding:4px 10px; border-radius:20px; font-size:0.8em; background:#ef4444;">Offline</span>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:center;">
+      <div style="background:#0f172a; padding:12px; border-radius:8px;">
+        <div style="font-size:0.75em; color:#94a3b8;">RPM</div>
+        <div id="kl-rpm" style="font-size:1.8em; font-weight:bold;">0</div>
+      </div>
+      <div style="background:#0f172a; padding:12px; border-radius:8px;">
+        <div style="font-size:0.75em; color:#94a3b8;">SPEED</div>
+        <div id="kl-spd" style="font-size:1.8em; font-weight:bold;">0</div>
+      </div>
+      <div style="background:#0f172a; padding:12px; border-radius:8px;">
+        <div style="font-size:0.75em; color:#94a3b8;">COOLANT</div>
+        <div id="kl-tmp" style="font-size:1.4em; font-weight:bold;">0 °C</div>
+      </div>
+      <div style="background:#0f172a; padding:12px; border-radius:8px;">
+        <div style="font-size:0.75em; color:#94a3b8;">BATTERY</div>
+        <div id="kl-bat" style="font-size:1.4em; font-weight:bold;">0.0 V</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app_ble.js"></script>
+  <script src="kline_card.js"></script>
+  <script>
+    const card = new KLineCard();
+    const ble = new ThunderBLE(
+      (data) => card.update(data),
+      (msg) => document.getElementById("ble-status").innerText = "สถานะ: " + msg
+    );
+
+    let simTimer = null;
+    function toggleSim() {
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = null;
+        return;
+      }
+      let rpm = 1400;
+      simTimer = setInterval(() => {
+        rpm = rpm > 9500 ? 1400 : rpm + 350;
+        card.update({ conn: 1, rpm: rpm, spd: Math.round(rpm / 62), tmp: 88, bat: 14.1 });
+      }, 150);
+    }
+  </script>
+</body>
+</html>
+
