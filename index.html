@@ -1,275 +1,171 @@
-<script>
-  // --- 1. ตัวแปรสถานะหลัก ---
-  let simTimer = null;
-  let btConnected = false;
-  let btDevice = null;
-  let peakRpm = 0;
-  let currentLogWin = 'INJ';
-
-  // สร้างแกนตาราง 29x29: RPM 1000-11000 (29 ช่อง) และ TPS 0-80 (29 ช่อง)
-  const rpmAxis = Array.from({ length: 29 }, (_, i) => Math.round(1000 + (i * (10000 / 28))));
-  const tpsAxis = Array.from({ length: 29 }, (_, i) => Number(((i * 80) / 28).toFixed(1)));
-
-  // โหลดข้อมูลตาราง Data Log จากหน่วยความจำเครื่อง
-  let logStore = JSON.parse(localStorage.getItem('bank_datalog_29x29')) || {
-    INJ: Array.from({ length: 29 }, () => Array(29).fill('')),
-    AFR: Array.from({ length: 29 }, () => Array(29).fill('')),
-    IGT: Array.from({ length: 29 }, () => Array(29).fill(''))
-  };
-
-  // --- 2. ระบบสลับแท็บเมนู (openTab) ---
-  function openTab(id, btn) {
-    document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
-    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-    const target = document.getElementById(id);
-    if (target) target.classList.add('active');
-    if (btn) btn.classList.add('active');
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+<title>BANK REMAP - Smart Gauge & Telemetry</title>
+<style>
+  :root {
+    --primary: #0ea5e9;
+    --bg: #070b12;
+    --card: #0f1622;
+    --card-2: #162030;
+    --border: #233044;
+    --text: #f1f5f9;
+    --dim: #94a3b8;
+    --ok: #22c55e;
+    --err: #ef4444;
   }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); font-size: 13px; padding-bottom: 40px; }
 
-  // --- 3. ระบบปรับขนาดหน้าจอ (พอดีจอ / เต็มจอ) ---
-  function setScreen(mode) {
-    const isFull = mode === 'full';
-    document.body.classList.toggle('full-width', isFull);
-    
-    const btnFit = document.getElementById('btn-fit');
-    const btnFull = document.getElementById('btn-full');
-    if (btnFit) btnFit.classList.toggle('active', !isFull);
-    if (btnFull) btnFull.classList.toggle('active', isFull);
+  .app-wrap { max-width: 540px; margin: 0 auto; transition: max-width 0.2s; }
+  body.full-width .app-wrap { max-width: 100%; padding: 0 8px; }
 
-    if (isFull) {
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      }
-    } else {
-      if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
-    }
-  }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 12px; position: sticky; top: 0; z-index: 50; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand img { width: 32px; height: 32px; border-radius: 6px; object-fit: cover; border: 1px solid var(--primary); display: none; }
+  .brand h1 { font-size: 18px; font-weight: 900; color: #fff; }
+  .brand h1 span { color: var(--primary); }
 
-  // --- 4. ปุ่ม RESET PEAK RPM ---
-  function resetPeak() {
-    peakRpm = 0;
-    const el = document.getElementById('g-peak');
-    if (el) el.textContent = '0';
-  }
+  .status-pills { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .pill { font-size: 10px; font-weight: 800; padding: 3px 6px; border-radius: 4px; background: #1e293b; color: #64748b; border: 1px solid transparent; }
+  .pill.on { background: rgba(34,197,94,0.15); color: var(--ok); border-color: rgba(34,197,94,0.4); }
+  .pill.sim { background: rgba(14,165,233,0.15); color: var(--primary); border-color: var(--primary); }
 
-  // --- 5. ระบบเชื่อมต่อ Bluetooth (Web Bluetooth API) ---
-  async function toggleBT() {
-    // กรณีเชื่อมต่ออยู่แล้ว กดซ้ำเพื่อตัดการเชื่อมต่อ
-    if (btConnected && btDevice && btDevice.gatt.connected) {
-      btDevice.gatt.disconnect();
-      return;
-    }
+  .ctrl-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 6px; flex-wrap: wrap; }
+  .btn { background: var(--card-2); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .btn.primary { background: var(--primary); color: #000; border-color: var(--primary); }
+  .btn.danger { background: rgba(239,68,68,0.15); color: var(--err); border-color: var(--err); }
+  .btn.active { background: var(--primary); color: #000; }
 
-    if (!window.isSecureContext || !navigator.bluetooth) {
-      alert('ไม่สามารถเปิด Bluetooth ได้: กรุณาเปิดเว็บผ่าน HTTPS:// หรือ localhost (และใช้ Chrome/Edge)');
-      return;
-    }
+  nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: var(--card); padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  nav button { background: transparent; border: none; color: var(--dim); padding: 8px 2px; font-weight: 700; font-size: 12px; border-bottom: 2px solid transparent; cursor: pointer; }
+  nav button.active { color: var(--primary); border-bottom-color: var(--primary); }
 
-    try {
-      const SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
-      const TELEM_UUID   = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+  .sec { display: none; padding: 10px; }
+  .sec.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .card-h { font-size: 12px; font-weight: 800; color: var(--primary); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
 
-      btDevice = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: [SERVICE_UUID, '0000ffe0-0000-1000-8000-00805f9b34fb']
-      });
+  .rpm-panel { text-align: center; background: linear-gradient(180deg, #0d1726, #080c14); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .rpm-num { font-size: 44px; font-weight: 900; color: var(--primary); line-height: 1; font-variant-numeric: tabular-nums; }
+  .bar-bg { height: 10px; background: #1e293b; border-radius: 5px; margin-top: 8px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), #22c55e, #ef4444); transition: width 0.08s; }
 
-      btDevice.addEventListener('gattserverdisconnected', () => {
-        btConnected = false;
-        updateStatusBadges('OFF');
-      });
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; }
+  .box .lbl { font-size: 10px; color: var(--dim); font-weight: 700; }
+  .box .val { font-size: 20px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .box .unit { font-size: 10px; color: var(--primary); }
 
-      const server = await btDevice.gatt.connect();
-      btConnected = true;
+  .ready-banner { text-align: center; padding: 10px; border-radius: 8px; font-weight: 900; font-size: 14px; background: rgba(34,197,94,0.15); color: var(--ok); border: 1px solid var(--ok); margin-bottom: 10px; }
+  .drag-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .hist-item { background: var(--card-2); padding: 8px; border-radius: 6px; margin-bottom: 6px; font-size: 11px; border-left: 3px solid var(--primary); }
 
-      // หยุดโหมดจำลองค่าอัตโนมัติเมื่อต่อของจริงสำเร็จ
-      if (simTimer) toggleSim();
-      updateStatusBadges('BT');
+  .table-scroll { overflow: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 6px; }
+  table { border-collapse: collapse; font-size: 10px; text-align: center; width: max-content; }
+  th, td { border: 1px solid var(--border); padding: 3px 4px; min-width: 34px; }
+  th { background: #131d2d; color: var(--dim); position: sticky; top: 0; z-index: 2; }
+  th.row-h { position: sticky; left: 0; z-index: 3; background: #131d2d; color: var(--primary); }
+  td.cur-cell { background: var(--primary) !important; color: #000 !important; font-weight: 900; }
+  td.has-val { background: rgba(14,165,233,0.18); color: #fff; }
 
-      // พยายามรับข้อมูล JSON/CSV จากบอร์ด ESP32
-      try {
-        const service = await server.getPrimaryService(SERVICE_UUID);
-        const char = await service.getCharacteristic(TELEM_UUID);
-        await char.startNotifications();
-        char.addEventListener('characteristicvaluechanged', (e) => {
-          const text = new TextDecoder().decode(e.target.value).trim();
-          parseIncomingData(text);
-        });
-      } catch (_) {
-        // กรณีเป็นโมดูล BLE รุ่นอื่นที่ยังไม่ตรง UUID
-      }
-    } catch (err) {
-      console.log('ยกเลิกการเชื่อมต่อ BT:', err.message);
-    }
-  }
-    function updateStatusBadges(state) {
-    const stBt = document.getElementById('st-bt');
-    const stEcu = document.getElementById('st-ecu');
-    const stGpsGg = document.getElementById('st-gps-gg');
-    const btnBt = document.getElementById('btn-bt');
+  select, input[type="color"], input[type="file"] { background: var(--card-2); color: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="app-wrap">
+    <!-- HEADER -->
+  <header>
+    <div class="top-row">
+      <div class="brand">
+        <img id="custom-logo" alt="Logo">
+        <div>
+          <h1><span>BANK</span> REMAP</h1>
+          <span style="font-size:10px;color:var(--dim)">Smart Gauge & ECU Telemetry</span>
+        </div>
+      </div>
+      <div class="status-pills">
+        <span id="st-bt" class="pill">BT OFF</span>
+        <span id="st-ecu" class="pill">ECU</span>
+        <span id="st-gps-ph" class="pill">GPS มือถือ</span>
+        <span id="st-gps-gg" class="pill">GPS เกจ</span>
+      </div>
+    </div>
 
-    if (state === 'BT') {
-      if (stBt) { stBt.textContent = 'BT ON'; stBt.className = 'pill on'; }
-      if (stEcu) stEcu.className = 'pill on';
-      if (stGpsGg) stGpsGg.className = 'pill on';
-      if (btnBt) btnBt.textContent = 'ตัดการเชื่อมต่อ';
-    } else if (state === 'SIM') {
-      if (stBt) { stBt.textContent = 'SIM ON'; stBt.className = 'pill sim'; }
-      if (stEcu) stEcu.className = 'pill on';
-      if (stGpsGg) stGpsGg.className = 'pill on';
-      if (btnBt) btnBt.textContent = 'เชื่อมต่อ BT';
-    } else {
-      if (stBt) { stBt.textContent = 'BT OFF'; stBt.className = 'pill'; }
-      if (stEcu) stEcu.className = 'pill';
-      if (stGpsGg) stGpsGg.className = 'pill';
-      if (btnBt) btnBt.textContent = 'เชื่อมต่อ BT';
-    }
-  }
+    <div class="ctrl-row">
+      <div style="display:flex;gap:4px">
+        <button class="btn primary" id="btn-bt" onclick="toggleBT()">เชื่อมต่อ BT</button>
+        <button class="btn" id="btn-sim" onclick="toggleSim()">จำลองค่า</button>
+      </div>
+      <div style="display:flex;gap:4px">
+        <button class="btn active" id="btn-fit" onclick="setScreen('fit')">พอดีจอ</button>
+        <button class="btn" id="btn-full" onclick="setScreen('full')">เต็มจอ</button>
+      </div>
+    </div>
+  </header>
 
-  // แปลงข้อมูลที่รับมาจากสมาร์ทเกจ
-  function parseIncomingData(raw) {
-    try {
-      const d = JSON.parse(raw);
-      updateTelemetry(
-        d.rpm ?? 0, d.spd ?? 0, d.tps ?? 0,
-        d.afr ?? '14.7', d.ign ?? '15.0', d.inj ?? '2.10',
-        d.ect ?? 80, d.iat ?? 34, d.bat ?? '14.0'
-      );
-    } catch (_) {}
-  }
+  <!-- NAVIGATION -->
+  <nav>
+    <button class="active" onclick="openTab('tab-gauge', this)">GAUGE</button>
+    <button onclick="openTab('tab-drag', this)">DRAG LOG</button>
+    <button onclick="openTab('tab-log', this)">DATA LOG</button>
+    <button onclick="openTab('tab-dtc', this)">เช็คโค้ด</button>
+    <button onclick="openTab('tab-set', this)">ตั้งค่า/สี</button>
+  </nav>
 
-  // --- 6. ระบบจำลองค่า (toggleSim) ---
-  function toggleSim() {
-    const btn = document.getElementById('btn-sim');
-    if (simTimer) {
-      clearInterval(simTimer);
-      simTimer = null;
-      if (btn) btn.classList.remove('active');
-      if (!btConnected) updateStatusBadges('OFF');
-    } else {
-      if (btn) btn.classList.add('active');
-      updateStatusBadges('SIM');
-      let phase = 0;
-      simTimer = setInterval(() => {
-        phase += 0.12;
-        const rpm = Math.floor(1400 + ((Math.sin(phase) + 1) / 2) * 9400 + Math.random() * 120);
-        const tps = Math.min(80, Math.max(0, Math.floor(((rpm - 1200) / 9800) * 80)));
-        const spd = Math.floor((rpm / 11000) * 145);
-        const afr = (14.6 - (tps / 80) * 2.2).toFixed(1);
-        const ign = (14.0 + (rpm / 1000) * 1.8).toFixed(1);
-        const inj = (1.80 + (tps / 80) * 4.6).toFixed(2);
-        const ect = Math.floor(82 + Math.sin(phase * 0.1) * 4);
-        const bat = (13.9 + Math.random() * 0.3).toFixed(1);
-        updateTelemetry(rpm, spd, tps, afr, ign, inj, ect, 34, bat);
-      }, 150);
-    }
-  }
+  <!-- 1. GAUGE -->
+  <div id="tab-gauge" class="sec active">
+    <div class="rpm-panel">
+      <div style="font-size:10px;color:var(--dim);font-weight:700">ENGINE RPM</div>
+      <div class="rpm-num" id="g-rpm">0</div>
+      <div class="bar-bg"><div class="bar-fill" id="g-bar"></div></div>
+    </div>
 
-  // --- 7. อัปเดตตัวเลขหน้าปัดทั้งหมด ---
-  function updateTelemetry(rpm, spd, tps, afr, ign, inj, ect, iat, bat) {
-    if (rpm > peakRpm) peakRpm = rpm;
+    <div class="grid-3">
+      <div class="box"><div class="lbl">SPEED</div><div class="val" id="g-spd">0</div><div class="unit">km/h</div></div>
+      <div class="box"><div class="lbl">TPS</div><div class="val" id="g-tps">0</div><div class="unit">%</div></div>
+      <div class="box"><div class="lbl">AFR O2</div><div class="val" id="g-afr">14.7</div><div class="unit">RATIO</div></div>
+      <div class="box"><div class="lbl">IGN BTDC</div><div class="val" id="g-ign">15.0</div><div class="unit">deg</div></div>
+      <div class="box"><div class="lbl">INJ</div><div class="val" id="g-inj">2.10</div><div class="unit">ms</div></div>
+      <div class="box"><div class="lbl">ECT (น้ำ)</div><div class="val" id="g-ect">35</div><div class="unit">°C</div></div>
+      <div class="box"><div class="lbl">IAT (ไอดี)</div><div class="val" id="g-iat">32</div><div class="unit">°C</div></div>
+      <div class="box"><div class="lbl">BATTERY</div><div class="val" id="g-bat">12.6</div><div class="unit">V</div></div>
+      <div class="box"><div class="lbl">PEAK RPM</div><div class="val" id="g-peak">0</div><div class="unit"><span style="cursor:pointer;text-decoration:underline" onclick="resetPeak()">RESET</span></div></div>
+    </div>
+  </div>
 
-    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-    setTxt('g-rpm', rpm);
-    setTxt('g-spd', spd);
-    setTxt('d-spd', spd);
-    setTxt('g-tps', tps);
-    setTxt('g-afr', afr);
-    setTxt('g-ign', ign);
-    setTxt('g-inj', inj);
-    setTxt('g-ect', ect);
-    setTxt('g-iat', iat);
-    setTxt('g-bat', bat);
-    setTxt('g-peak', peakRpm);
+  <!-- 2. DRAG LOG -->
+  <div id="tab-drag" class="sec">
+    <div class="card">
+      <div class="card-h">
+        <span>โหมดจับเวลา DRAG LOG</span>
+        <select id="drag-src" onchange="switchGpsSrc()">
+          <option value="phone">GPS มือถือ</option>
+          <option value="gauge">GPS สมาร์ทเกจ</option>
+        </select>
+      </div>
 
-    const bar = document.getElementById('g-bar');
-    if (bar) bar.style.width = Math.min(100, (rpm / 12000) * 100) + '%';
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <span>ระยะทางเป้าหมาย:</span>
+        <select id="drag-dist">
+          <option value="100">100 M</option>
+          <option value="201">201 M</option>
+          <option value="402" selected>402 M</option>
+          <option value="1000">1000 M</option>
+          <option value="1500">1500 M</option>
+        </select>
+      </div>
 
-    recordDataLog(rpm, tps, inj, afr, ign);
-  }
+      <div class="ready-banner" id="drag-status">READY ออกตัวได้เลย</div>
 
-  // --- 8. ระบบตาราง DATA LOG 29x29 ---
-  function buildLogTable() {
-    const tbl = document.getElementById('datalog-table');
-    if (!tbl) return;
+      <div class="grid-2">
+        <div class="box"><div class="lbl">ความเร็วปัจจุบัน</div><div class="val" id="d-spd">0</div><div class="unit">km/h</div></div>
+        <div class="box"><div class="lbl">VMAX (สูงสุด)</div><div class="val" id="d-vmax">0</div><div class="unit">km/h</div></div>
+      </div>
 
-    let html = '<thead><tr><th class="row-h">RPM\\TPS</th>';
-    tpsAxis.forEach(t => html += `<th>${Math.round(t)}%</th>`);
-    html += '</tr></thead><tbody>';
-
-    rpmAxis.forEach((r, rIdx) => {
-      html += `<tr><th class="row-h">${r}</th>`;
-      tpsAxis.forEach((_, cIdx) => {
-        const val = logStore[currentLogWin][rIdx][cIdx];
-        html += `<td id="c-${rIdx}-${cIdx}" class="${val !== '' ? 'has-val' : ''}">${val}</td>`;
-      });
-      html += '</tr>';
-    });
-    html += '</tbody>';
-    tbl.innerHTML = html;
-  }
-
-  function setLogWin(win, btn) {
-    currentLogWin = win;
-    document.querySelectorAll('#tab-log .btn').forEach(b => b.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-    buildLogTable();
-  }
-
-  function clearLogData() {
-    logStore = {
-      INJ: Array.from({ length: 29 }, () => Array(29).fill('')),
-      AFR: Array.from({ length: 29 }, () => Array(29).fill('')),
-      IGT: Array.from({ length: 29 }, () => Array(29).fill(''))
-    };
-    localStorage.setItem('bank_datalog_29x29', JSON.stringify(logStore));
-    buildLogTable();
-  }
-
-  function recordDataLog(rpm, tps, inj, afr, igt) {
-    let rIdx = 0, minR = 99999;
-    rpmAxis.forEach((v, i) => { if (Math.abs(v - rpm) < minR) { minR = Math.abs(v - rpm); rIdx = i; } });
-
-    let cIdx = 0, minT = 99999;
-    tpsAxis.forEach((v, i) => { if (Math.abs(v - tps) < minT) { minT = Math.abs(v - tps); cIdx = i; } });
-
-    logStore.INJ[rIdx][cIdx] = inj;
-    logStore.AFR[rIdx][cIdx] = afr;
-    logStore.IGT[rIdx][cIdx] = igt;
-    localStorage.setItem('bank_datalog_29x29', JSON.stringify(logStore));
-
-    document.querySelectorAll('td.cur-cell').forEach(td => td.classList.remove('cur-cell'));
-    const cell = document.getElementById(`c-${rIdx}-${cIdx}`);
-    if (cell) {
-      cell.textContent = logStore[currentLogWin][rIdx][cIdx];
-      cell.classList.add('has-val', 'cur-cell');
-    }
-  }
-
-  // --- 9. ระบบ DRAG LOG & GPS มือถือ ---
-  let dragHist = JSON.parse(localStorage.getItem('bank_drag_hist')) || [];
-
-  function switchGpsSrc() {
-    const srcEl = document.getElementById('drag-src');
-    if (!srcEl) return;
-    if (srcEl.value === 'phone' && navigator.geolocation) {
-      navigator.geolocation.watchPosition(pos => {
-        const phBadge = document.getElementById('st-gps-ph');
-        if (phBadge) phBadge.classList.add('on');
-        const kmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
-        const dSpd = document.getElementById('d-spd');
-        if (dSpd) dSpd.textContent = kmh;
-      }, () => {}, { enableHighAccuracy: true });
-    }
-  }
-
-  function renderDragHist() {
-    const box = document.getElementById('drag-hist-list');
-    if (!box) return;
-    if (!dragHist.length) {
-      box.innerHTML = 'ยังไม่มีประวัติการวิ่ง';
-      return;
-    }
-    box.innerHTML = dragHist.map(h =>
+      <div class="drag-row"><span>60 FT (18.3m)</span><b id="t-60ft">--.-- วินาที</b></div>
