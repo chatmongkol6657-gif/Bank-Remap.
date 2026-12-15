@@ -1,0 +1,207 @@
+# Bank-Remap.DOCTYP<!E html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bank Remap - Smart Gauge & ECU Tuning</title>
+<style>
+  :root {
+    --primary: #0ea5e9;
+    --primary-glow: rgba(14, 165, 233, 0.35);
+    --bg-main: #06090e;
+    --bg-card: #0d131d;
+    --bg-input: #141d2b;
+    --border: #1e293b;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --warning: #f59e0b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background-color: var(--bg-main); color: var(--text-main); font-size: 14px; padding-bottom: 60px; }
+
+  /* Header */
+  .header {
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand h1 { font-size: 20px; font-weight: 900; letter-spacing: 0.5px; color: #fff; }
+  .brand h1 span { color: var(--primary); }
+  .version { font-size: 11px; background: var(--bg-input); padding: 2px 6px; border-radius: 4px; color: var(--text-muted); border: 1px solid var(--border); }
+
+  .status-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 4px; background: #1e293b; color: #64748b; }
+  .badge.on { background: rgba(34, 197, 94, 0.15); color: var(--success); border: 1px solid rgba(34, 197, 94, 0.4); }
+  .badge.sim { background: rgba(14, 165, 233, 0.15); color: var(--primary); border: 1px solid var(--primary); }
+
+  /* Buttons */
+  .btn {
+    background: var(--bg-input);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--primary); color: #000; border-color: var(--primary); font-weight: 700; }
+  .btn-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); border-color: rgba(239, 68, 68, 0.4); }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+
+  /* Sub-header Tools */
+  .sub-bar {
+    background: #090d14;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .theme-dots { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; cursor: pointer; border: 2px solid #fff; }
+
+  /* Navigation Tabs */
+  .nav-tabs {
+    display: flex;
+    overflow-x: auto;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    padding: 11px 14px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: rgba(255,255,255,0.02); }
+
+  /* Container & Cards */
+  .container { max-width: 1100px; margin: 0 auto; padding: 12px; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+  /* RPM Bar */
+  .rpm-box { text-align: center; padding: 14px; background: linear-gradient(180deg, #0d1624 0%, #090d14 100%); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; }
+  .rpm-val { font-size: 46px; font-weight: 900; color: var(--primary); text-shadow: 0 0 18px var(--primary-glow); line-height: 1; font-variant-numeric: tabular-nums; }
+  .rpm-bar-bg { width: 100%; height: 12px; background: #1e293b; border-radius: 6px; margin-top: 10px; overflow: hidden; }
+  .rpm-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), #38bdf8, #ef4444); transition: width 0.08s linear; }
+
+  /* Gauge Grid */
+  .gauge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .g-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 8px; text-align: center; }
+  .g-label { font-size: 10px; color: var(--text-muted); font-weight: 700; margin-bottom: 4px; }
+  .g-val { font-size: 20px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+  .g-sub { font-size: 10px; color: var(--primary); margin-top: 2px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; text-align: center; }
+  th, td { border: 1px solid var(--border); padding: 6px 4px; }
+  th { background: #131c2a; color: var(--text-muted); }
+  td.active-cell { background: var(--primary) !important; color: #000 !important; font-weight: 900; box-shadow: 0 0 10px var(--primary); }
+  td input { width: 42px; background: transparent; border: none; color: #fff; text-align: center; font-weight: 700; font-size: 11px; }
+
+  /* Sliders & Forms */
+  .slider-row { margin-bottom: 12px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); }
+  select, input[type="text"] { background: var(--bg-input); border: 1px solid var(--border); color: #fff; padding: 7px 10px; border-radius: 6px; font-size: 12px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .alert-warn { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24; padding: 10px; border-radius: 8px; font-size: 12px; line-height: 1.5; margin-top: 10px; }
+  .progress-bg { width: 100%; height: 10px; background: #1e293b; border-radius: 5px; overflow: hidden; margin: 8px 0; }
+  .progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.2s; }
+  .log-box { background: #04060a; border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-family: monospace; font-size: 11px; color: #38bdf8; height: 90px; overflow-y: auto; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <div class="header">
+    <div class="brand">
+      <h1><span>BANK</span> REMAP</h1>
+      <span class="version">v70</span>
+    </div>
+    <div class="status-bar">
+      <span id="bt-badge" class="badge">BT OFF</span>
+      <span id="ecu-badge" class="badge">ECU</span>
+      <span id="gps-badge" class="badge">GPS</span>
+      <button class="btn btn-primary btn-sm" id="btn-connect" onclick="connectBT()">เชื่อมต่อ</button>
+      <button class="btn btn-sm" id="btn-sim" onclick="toggleSim()">จำลองค่า</button>
+      <button class="btn btn-sm" onclick="toggleFull()">⛶</button>
+    </div>
+  </div>
+
+  <!-- SUB HEADER: THEME & SPEED CALIBRATION -->
+  <div class="sub-bar">
+    <div class="theme-dots">
+      <span style="color:var(--text-muted)">สีธีม:</span>
+      <div class="dot" style="background:#0ea5e9" onclick="setTheme('#0ea5e9', 'rgba(14,165,233,0.35)')" title="น้ำเงิน"></div>
+      <div class="dot" style="background:#3b82f6" onclick="setTheme('#3b82f6', 'rgba(59,130,246,0.35)')" title="น้ำเงินเข้ม"></div>
+      <div class="dot" style="background:#ef4444" onclick="setTheme('#ef4444', 'rgba(239,68,68,0.35)')" title="แดง"></div>
+      <div class="dot" style="background:#22c55e" onclick="setTheme('#22c55e', 'rgba(34,197,94,0.35)')" title="เขียว"></div>
+      <div class="dot" style="background:#f59e0b" onclick="setTheme('#f59e0b', 'rgba(245,158,11,0.35)')" title="ส้มทอง"></div>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <span style="color:var(--text-muted)">ความเร็ว/1000 รอบ:</span>
+      <button class="btn btn-sm" onclick="adjRatio(-0.1)">−</button>
+      <strong id="speed-ratio" style="color:var(--primary)">10.5</strong>
+      <button class="btn btn-sm" onclick="adjRatio(0.1)">+</button>
+      <span style="color:var(--text-muted)">km/h</span>
+    </div>
+  </div>
+
+  <!-- NAVIGATION TABS -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="openTab('tab-gauge', this)">GAUGE</button>
+    <button class="tab-btn" onclick="openTab('tab-drag', this)">DRAG LOG</button>
+    <button class="tab-btn" onclick="openTab('tab-datalog', this)">DATA LOG</button>
+    <button class="tab-btn" onclick="openTab('tab-tune', this)">จูน</button>
+    <button class="tab-btn" onclick="openTab('tab-flash', this)">อัดรีแมพ</button>
+    <button class="tab-btn" onclick="openTab('tab-read', this)">ดูดไฟล์</button>
+    <button class="tab-btn" onclick="openTab('tab-files', this)">คลังไฟล์</button>
+    <button class="tab-btn" onclick="openTab('tab-dtc', this)">เช็คโค๊ด</button>
+    <button class="tab-btn" onclick="openTab('tab-smartkey', this)">SMART KEY</button>
+  </div>
+
+  <div class="container">
+
+    <!-- 1. TAB: GAUGE -->
+    <div id="tab-gauge" class="tab-content active">
+      <div class="rpm-box">
+        <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-bottom:4px;">
+          <span>ENGINE RPM</span>
