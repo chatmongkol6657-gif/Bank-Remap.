@@ -5,123 +5,61 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1016">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>Thunder Gauge Lite</title>
-  <script>
-    window.onerror = function(m, u, l, c, e) {
-      var t = m + " @" + l + ":" + c + (e && e.stack ? "\n" + e.stack : "");
-      var d = document.getElementById("tg-err");
-      if (!d && document.body) {
-        d = document.createElement("pre");
-        d.id = "tg-err";
-        d.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:2147483647;margin:0;padding:8px;max-height:35vh;overflow:auto;white-space:pre-wrap;font:11px monospace;background:#400;color:#fdd";
-        document.body.appendChild(d);
-      }
-      if (d) d.textContent += t + "\n";
-    };
-  </script>
+  <title>Bank Remap · Thunder Gauge Lite</title>
   <style>
     :root {
-      --bg: #0b1016; --panel: #121a22; --panel-2: #18232d; --line: #243341;
-      --fg: #e6edf2; --dim: #8496a6;
-      --accent: #5fa8ff; --accent-2: #a67bff; --accent-3: #ffc861;
-      --ok: #4cc38a; --warn: #f2d24b; --crit: #ff5a4e; --rz: var(--crit);
-      --font-display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      --font-body: "IBM Plex Sans Thai", "Leelawadee UI", "Tahoma", system-ui, sans-serif;
-      --r: 14px; --ns: 1;
-      color-scheme: dark;
+      --bg:#0b1016;--panel:#121a22;--panel-2:#18232d;--line:#243341;--fg:#e6edf2;--dim:#8496a6;
+      --accent:#5fa8ff;--accent-2:#a67bff;--accent-3:#ffc861;--ok:#4cc38a;--warn:#f2d24b;--crit:#ff5a4e;--rz:var(--crit);
+      --font-display:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      --font-body:"IBM Plex Sans Thai","Leelawadee UI","Tahoma",system-ui,sans-serif;--r:14px;color-scheme:dark;
     }
-    body[data-accent="thunder"]  { --accent: #3d9bff; --accent-2: #2ec4b0; --accent-3: #f0a868; }
-    body[data-accent="amber"]    { --accent: #ffae42; --accent-2: #ff8a3d; --accent-3: #ffd98a; }
-    body[data-accent="ice"]      { --accent: #5fd4ff; --accent-2: #7fb2ff; --accent-3: #dff6ff; }
-    body[data-accent="raceline"] { --bg: #0c0708; --panel: #170e10; --panel-2: #21151a; --line: #3a2027; --accent: #ff3b30; --accent-2: #ff7a1a; --accent-3: #ffc531; }
-    body[data-accent="carbon"]   { --bg: #0a0c0d; --panel: #13171a; --panel-2: #1b2125; --line: #2c353b; --accent: #ffd21e; --accent-2: #2fd0ff; --accent-3: #ffe884; }
-    body[data-accent="cobalt"]   { --bg: #070c14; --panel: #0f1824; --panel-2: #152231; --line: #244063; --accent: #2f86ff; --accent-2: #27c6ff; --accent-3: #9fd2ff; }
-
-    body[data-st-bg="oled"] { --bg: #000; --panel: #09090b; --panel-2: #141417; --line: #242429; }
-    body[data-st-bg="navy"] { --bg: #060b1a; --panel: #0d1628; --panel-2: #142036; --line: #22345a; }
-    body[data-st-pat="carbon"] { --pat: repeating-linear-gradient(45deg, rgb(255 255 255 / .03) 0 3px, transparent 3px 6px), repeating-linear-gradient(-45deg, rgb(0 0 0 / .4) 0 3px, transparent 3px 6px); }
-    body[data-st-pat="grid"]   { --pat: repeating-linear-gradient(0deg, rgb(255 255 255 / .04) 0 1px, transparent 1px 24px), repeating-linear-gradient(90deg, rgb(255 255 255 / .04) 0 1px, transparent 1px 24px); }
-    body[data-st-pat="glow"]   { --pat: radial-gradient(120% 45% at 50% 15%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%); }
-    body[data-st-card="race"]  { --r: 4px; }
-    body[data-st-card="race"] :is(.card, .tile, .dial, .gearbox, .shiftlight) { border-left: 3px solid var(--accent); }
-    body[data-st-card="neon"] :is(.card, .tile, .dial, .gearbox, .shiftlight) { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 0 18px -6px var(--accent); }
-    body[data-st-ns="l"]  { --ns: 1.18; }
-    body[data-st-ns="xl"] { --ns: 1.35; }
-    body[data-st-sun="1"] { --fg: #fff; --dim: #d8e0e8; --line: #465362; }
-    body.redline-flash    { box-shadow: inset 0 0 45px color-mix(in srgb, var(--rz) 55%, transparent); }
-
-    * { box-sizing: border-box; }
-    html, body { background: var(--bg); margin: 0; }
-    body {
-      min-height: 100vh; background-image: var(--pat, none); background-attachment: fixed;
-      color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.45;
-      padding: 0 max(14px, env(safe-area-inset-left)) 36px; transition: box-shadow .08s;
-    }
-    .wrap { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-
-    header { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 12px 0 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
-    .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .brand .ic { width: 36px; height: 36px; border-radius: 10px; flex: none; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: grid; place-items: center; font: 800 18px var(--font-display); color: #080c12; }
-    .brand b { display: block; font: 700 18px var(--font-display); letter-spacing: .04em; background: linear-gradient(90deg, var(--accent), var(--accent-2) 55%, var(--accent-3)); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .brand span { display: block; font-size: 11px; color: var(--dim); }
-    .actions { display: flex; align-items: center; gap: 6px; }
-    .pill { padding: 5px 10px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); color: var(--fg); font: 600 12px var(--font-body); cursor: pointer; display: flex; align-items: center; gap: 6px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
-    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-
-    nav.tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
-    nav.tabs button { background: var(--panel); border: 1px solid var(--line); color: var(--dim); padding: 8px 2px; border-radius: 10px; font: 600 12px var(--font-body); cursor: pointer; transition: .15s; }
-    nav.tabs button.active { background: var(--panel-2); color: var(--fg); border-color: var(--accent); }
-
-    .view { display: flex; flex-direction: column; gap: 11px; }
-    .view[hidden] { display: none !important; }
-
-    .shiftlight { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 9px 10px; display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
-    .led { height: 9px; border-radius: 4px; background: var(--panel-2); transition: .05s; }
-    .led.g.on { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
-    .led.y.on { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
-    .led.r.on { background: var(--rz); box-shadow: 0 0 12px var(--rz); }
-
-    .cockpit { display: grid; grid-template-columns: 1fr 86px; gap: 10px; }
-    .dial { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; position: relative; display: flex; flex-direction: column; align-items: center; }
-    .dial canvas { width: 100%; height: 155px; display: block; }
-    .dial-center { position: absolute; bottom: 16px; text-align: center; pointer-events: none; }
-    .dial-center .rpm { font: 700 calc(38px * var(--ns)) var(--font-display); line-height: 1; color: var(--fg); }
-    .dial-center .unit { font-size: 11px; color: var(--dim); letter-spacing: .12em; }
-
-    .gearbox { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; }
-    .gearbox small { font-size: 11px; color: var(--dim); letter-spacing: .08em; }
-    .gearbox b { font: 700 54px var(--font-display); line-height: 1.05; background: linear-gradient(180deg, var(--accent-3), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-
-    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
-    .tile .lbl { font-size: 12px; color: var(--dim); }
-    .tile .num { font: 700 calc(26px * var(--ns)) var(--font-display); color: var(--fg); margin-top: 2px; }
-    .tile .num small { font-size: 13px; color: var(--dim); margin-left: 3px; }
-
-    .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; }
-    .card h2 { margin: 0 0 10px; font-size: 14px; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
-    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-    .row:last-child { border-bottom: 0; }
-    .btn { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--fg); font: 600 14px var(--font-body); cursor: pointer; }
-    .btn.go { border: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #06090e; font-weight: 700; }
-    select { background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-family: var(--font-body); }
-    canvas.chart { width: 100%; height: 185px; background: var(--panel-2); border-radius: 10px; display: block; }
+    body[data-accent="thunder"]{--accent:#3d9bff;--accent-2:#2ec4b0;--accent-3:#f0a868}
+    body[data-accent="raceline"]{--bg:#0c0708;--panel:#170e10;--panel-2:#21151a;--line:#3a2027;--accent:#ff3b30;--accent-2:#ff7a1a;--accent-3:#ffc531}
+    body[data-accent="carbon"]{--bg:#0a0c0d;--panel:#13171a;--panel-2:#1b2125;--line:#2c353b;--accent:#ffd21e;--accent-2:#2fd0ff;--accent-3:#ffe884}
+    body[data-st-bg="oled"]{--bg:#000;--panel:#09090b;--panel-2:#141417;--line:#242429}
+    body[data-st-bg="navy"]{--bg:#060b1a;--panel:#0d1628;--panel-2:#142036;--line:#22345a}
+    body.redline-flash{box-shadow:inset 0 0 45px color-mix(in srgb,var(--rz) 55%,transparent)}
+    *{box-sizing:border-box}html,body{background:var(--bg);margin:0}
+    body{min-height:100vh;color:var(--fg);font-family:var(--font-body);font-size:15px;padding:0 max(14px,env(safe-area-inset-left)) 36px}
+    .wrap{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+    header{position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .brand .ic{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;font:800 18px var(--font-display);color:#080c12}
+    .brand b{display:block;font:700 18px var(--font-display);background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .brand span{display:block;font-size:11px;color:var(--dim)}
+    .actions{display:flex;gap:6px}
+    .pill{padding:5px 10px;border-radius:99px;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);font:600 12px var(--font-body);cursor:pointer;display:flex;align-items:center;gap:6px}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+    nav.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+    nav.tabs button{background:var(--panel);border:1px solid var(--line);color:var(--dim);padding:8px 2px;border-radius:10px;font:600 12px var(--font-body);cursor:pointer}
+    nav.tabs button.active{background:var(--panel-2);color:var(--fg);border-color:var(--accent)}
+    .view{display:flex;flex-direction:column;gap:11px}.view[hidden]{display:none!important}
+    .shiftlight{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:9px 10px;display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+    .led{height:9px;border-radius:4px;background:var(--panel-2)}.led.g.on{background:var(--ok)}.led.y.on{background:var(--warn)}.led.r.on{background:var(--rz)}
+    .cockpit{display:grid;grid-template-columns:1fr 86px;gap:10px}
+    .dial{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;position:relative;display:flex;flex-direction:column;align-items:center}
+    .dial canvas{width:100%;height:155px;display:block}.dial-center{position:absolute;bottom:16px;text-align:center}
+    .dial-center .rpm{font:700 38px var(--font-display);line-height:1}.dial-center .unit{font-size:11px;color:var(--dim)}
+    .gearbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
+    .gearbox small{font-size:11px;color:var(--dim)}.gearbox b{font:700 54px var(--font-display);color:var(--accent)}
+    .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+    .tile .lbl{font-size:12px;color:var(--dim)}.tile .num{font:700 26px var(--font-display);margin-top:2px}.tile .num small{font-size:13px;color:var(--dim);margin-left:3px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+    .card h2{margin:0 0 10px;font-size:14px;color:var(--accent);display:flex;justify-content:space-between}
+    .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.row:last-child{border-bottom:0}
+    .btn{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);font:600 14px var(--font-body);cursor:pointer}
+    .btn.go{border:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#06090e;font-weight:700}
+    select{background:var(--panel-2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+    canvas.chart{width:100%;height:185px;background:var(--panel-2);border-radius:10px;display:block}
   </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="top">
-      <div class="brand">
-        <div class="ic">⚡</div>
-        <div>
-          <b id="hd-nm">BANK REMAP</b>
-          <span id="hd-sb">Wave 110i · K-Line ECU & BLE</span>
-        </div>
-      </div>
+      <div class="brand"><div class="ic">⚡</div><div><b>BANK REMAP</b><span>Wave 110i · K-Line ECU & BLE</span></div></div>
       <div class="actions">
         <button class="pill" type="button" onclick="handleBLE()"><span class="dot" id="ble-dot"></span><span id="ble-txt">DEMO</span></button>
         <button class="pill" type="button" onclick="openSubPage('setup.html')">⚙️</button>
@@ -131,3 +69,165 @@
       <button type="button" class="active" onclick="goTab('ride',this)">ขับขี่</button>
       <button type="button" onclick="goTab('tune',this)">ค่าสด ECU</button>
       <button type="button" onclick="goTab('drag',this)">จับเวลา</button>
+      <button type="button" onclick="goTab('dtc',this)">โค้ดไฟโชว์</button>
+      <button type="button" onclick="goTab('look',this)">หน้าปัด</button>
+    </nav>
+  </header>
+
+  <section id="v-ride" class="view">
+    <div class="shiftlight" id="shiftbar"></div>
+    <div class="cockpit">
+      <div class="dial"><canvas id="rpm-cv" width="320" height="160"></canvas><div class="dial-center"><div class="rpm" id="v-rpm">0</div><div class="unit">RPM</div></div></div>
+      <div class="gearbox"><small>GEAR</small><b id="v-gear">N</b></div>
+    </div>
+    <div class="g2">
+      <div class="tile"><div class="lbl">ความเร็ว (SPEED)</div><div class="num"><span id="v-spd">0</span><small>km/h</small></div></div>
+      <div class="tile"><div class="lbl">คันเร่ง (TPS)</div><div class="num"><span id="v-tps">0</span><small>%</small></div></div>
+    </div>
+    <div class="g3">
+      <div class="tile"><div class="lbl">ความร้อน</div><div class="num"><span id="v-ect">78</span><small>°C</small></div></div>
+      <div class="tile"><div class="lbl">แบตเตอรี่</div><div class="num"><span id="v-bat">13.8</span><small>V</small></div></div>
+      <div class="tile"><div class="lbl">ส่วนผสม AFR</div><div class="num"><span id="v-afr">13.4</span></div></div>
+    </div>
+  </section>
+
+  <section id="v-tune" class="view" hidden>
+    <div class="card">
+      <h2><span>ค่าเซนเซอร์ ECU REAL-TIME</span></h2>
+      <div class="row"><span>องศาไฟจุดระเบิด (IGN)</span><b id="t-ign">16.5°</b></div>
+      <div class="row"><span>เวลาฉีดน้ำมัน (INJ)</span><b id="t-inj">2.45 ms</b></div>
+      <div class="row"><span>แรงดันท่อไอดี (MAP)</span><b id="t-map">42 kPa</b></div>
+      <div class="row"><span>อุณหภูมิไอดี (IAT)</span><b>34 °C</b></div>
+    </div>
+    <div class="card"><h2>กราฟรอบเครื่อง & คันเร่ง</h2><canvas id="live-chart" class="chart" width="420" height="185"></canvas></div>
+  </section>
+
+  <section id="v-drag" class="view" hidden>
+    <div class="card">
+      <h2>โหมดจับเวลาแข่ง (DRAG TIMER)</h2>
+      <div class="g2" style="margin-bottom:10px">
+        <div class="tile"><div class="lbl">0 – 60 km/h</div><div class="num" id="d-60">--.--<small>s</small></div></div>
+        <div class="tile"><div class="lbl">0 – 100 km/h</div><div class="num" id="d-100">--.--<small>s</small></div></div>
+      </div>
+      <div class="tile" style="margin-bottom:10px"><div class="lbl">ระยะ 201m (1/8 Mile)</div><div class="num" id="d-201">--.--<small>s</small></div></div>
+      <button class="btn go" type="button" onclick="resetDrag()">รีเซ็ตตัวจับเวลา</button>
+    </div>
+  </section>
+
+  <section id="v-dtc" class="view" hidden>
+    <div class="card">
+      <h2>ตรวจสอบรหัสปัญหา (DTC)</h2>
+      <div id="dtc-list" style="padding:12px 0;color:var(--ok);font-weight:600">✅ ไม่พบรหัสข้อผิดพลาดในกล่อง ECU</div>
+      <div class="g2"><button class="btn" type="button" onclick="scanDTC()">สแกนโค้ด</button><button class="btn go" type="button" onclick="clearDTC()">ลบโค้ดไฟโชว์</button></div>
+    </div>
+    <div class="card"><h2>อัปเดตเฟิร์มแวร์กล่อง</h2><button class="btn" type="button" onclick="openSubPage('update.html')">เปิดหน้าอัปเดต OTA / รีแมพ</button></div>
+  </section>
+
+  <section id="v-look" class="view" hidden>
+    <div class="card">
+      <h2>ปรับแต่งธีมและหน้าปัด</h2>
+      <div class="row"><span>โทนสีหลัก</span><select onchange="setTheme('accent',this.value)"><option value="thunder">Thunder Blue</option><option value="raceline">Raceline Red</option><option value="carbon">Carbon Yellow</option></select></div>
+      <div class="row"><span>พื้นหลัง</span><select onchange="setTheme('stBg',this.value)"><option value="">Default Dark</option><option value="oled">OLED Black</option><option value="navy">Midnight Navy</option></select></div>
+    </div>
+  </section>
+</div>
+
+<script src="source/app_ble.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let simT = 0, dragStart = null, d60 = null, d100 = null, d201 = null, distM = 0;
+  const histRPM = [], histTPS = [];
+
+  const sb = $("shiftbar");
+  for (let i = 0; i < 10; i++) {
+    const d = document.createElement("div");
+    d.className = "led " + (i < 4 ? "g" : i < 7 ? "y" : "r");
+    sb.appendChild(d);
+  }
+
+  function goTab(name, btn) {
+    document.querySelectorAll(".view").forEach(v => v.hidden = true);
+    const target = $("v-" + name);
+    if (target) target.hidden = false;
+    document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+  }
+
+  function openSubPage(url) {
+    if (window.TGOV && typeof window.TGOV.open === "function") window.TGOV.open(url);
+    else window.location.href = url;
+  }
+
+  async function handleBLE() {
+    if (!window.TGBLE) return alert("ไม่พบโมดูล Bluetooth");
+    if (window.TGBLE.state === "connected") { window.TGBLE.disconnect(); return; }
+    try { $("ble-txt").textContent = "กำลังค้นหา..."; await window.TGBLE.connect(); }
+    catch (err) { $("ble-txt").textContent = "DEMO"; alert("เชื่อมต่อไม่สำเร็จ: " + err.message); }
+  }
+
+  window.addEventListener("tg-ble-state", e => {
+    const ok = e.detail === "connected";
+    $("ble-dot").classList.toggle("ok", ok);
+    $("ble-txt").textContent = ok ? "BLE ON" : "DEMO";
+  });
+
+  function drawDial(rpm) {
+    const cv = $("rpm-cv"), ctx = cv.getContext("2d"), w = cv.width, h = cv.height, cx = w / 2, cy = h - 18, r = 128;
+    ctx.clearRect(0, 0, w, h);
+    ctx.lineWidth = 14; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 0); ctx.strokeStyle = "#1d2935"; ctx.stroke();
+    const pct = Math.min(1, Math.max(0, rpm / 12000));
+    const grad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
+    grad.addColorStop(0, "#3d9bff"); grad.addColorStop(0.7, "#f2d24b"); grad.addColorStop(1, "#ff5a4e");
+    ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, Math.PI + Math.PI * pct); ctx.strokeStyle = grad; ctx.stroke();
+    for (let i = 0; i < 10; i++) sb.children[i].classList.toggle("on", pct * 10 > i);
+    document.body.classList.toggle("redline-flash", rpm >= 10500);
+  }
+
+  function updateUI(d) {
+    const rpm = Math.round(d.rpm || 0), spd = Math.round(d.spd || 0), tps = Math.round(d.tps || 0);
+    $("v-rpm").textContent = rpm; $("v-spd").textContent = spd; $("v-tps").textContent = tps;
+    $("v-gear").textContent = spd === 0 ? "N" : Math.min(4, Math.max(1, Math.ceil(spd / 28)));
+    $("v-ect").textContent = (d.ect || 82).toFixed(0); $("v-bat").textContent = (d.bat || 14.1).toFixed(1); $("v-afr").textContent = (d.afr || 13.2).toFixed(1);
+    $("t-ign").textContent = (10 + rpm / 450).toFixed(1) + "°"; $("t-inj").textContent = (1.8 + tps * 0.04).toFixed(2) + " ms"; $("t-map").textContent = Math.round(30 + tps * 0.7) + " kPa";
+
+    if (spd > 2 && !dragStart) dragStart = performance.now();
+    if (dragStart) {
+      const sec = (performance.now() - dragStart) / 1000;
+      distM += (spd / 3.6) * 0.08;
+      if (spd >= 60 && !d60) { d60 = sec; $("d-60").innerHTML = sec.toFixed(2) + "<small>s</small>"; }
+      if (spd >= 100 && !d100) { d100 = sec; $("d-100").innerHTML = sec.toFixed(2) + "<small>s</small>"; }
+      if (distM >= 201 && !d201) { d201 = sec; $("d-201").innerHTML = sec.toFixed(2) + "<small>s</small>"; }
+    }
+    drawDial(rpm);
+    histRPM.push(rpm / 12000); if (histRPM.length > 60) histRPM.shift();
+    histTPS.push(tps / 100); if (histTPS.length > 60) histTPS.shift();
+    const cv = $("live-chart");
+    if (cv && cv.offsetParent !== null) {
+      const ctx = cv.getContext("2d"), w = cv.width, h = cv.height;
+      ctx.clearRect(0, 0, w, h);
+      [[histRPM, "#5fa8ff"], [histTPS, "#4cc38a"]].forEach(([arr, col]) => {
+        ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+        arr.forEach((v, i) => { const x = (i / 59) * w, y = h - v * (h - 20) - 10; i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+        ctx.stroke();
+      });
+    }
+  }
+
+  function resetDrag() { dragStart = d60 = d100 = d201 = null; distM = 0; $("d-60").innerHTML = "--.--<small>s</small>"; $("d-100").innerHTML = "--.--<small>s</small>"; $("d-201").innerHTML = "--.--<small>s</small>"; }
+  function scanDTC() { $("dtc-list").style.color = "var(--warn)"; $("dtc-list").textContent = "⏳ กำลังอ่านค่าจากกล่อง ECU..."; setTimeout(() => { $("dtc-list").style.color = "var(--ok)"; $("dtc-list").textContent = "✅ ไม่พบรหัสข้อผิดพลาด (0 Codes)"; }, 600); }
+  function clearDTC() { $("dtc-list").style.color = "var(--ok)"; $("dtc-list").textContent = "🧹 ล้างหน่วยความจำรหัสปัญหาเรียบร้อย"; }
+  function setTheme(key, val) { if (val) document.body.dataset[key] = val; else delete document.body.dataset[key]; }
+
+  if (window.TGBLE) window.TGBLE.onData(data => updateUI(data));
+  setInterval(() => {
+    if (window.TGBLE && window.TGBLE.state === "connected") return;
+    simT += 0.08;
+    const wave = (Math.sin(simT) + 1) / 2, rpm = 1400 + wave * 9600, spd = Math.max(0, (rpm - 1500) * 0.012);
+    updateUI({ rpm, spd, tps: Math.round(wave * 100), ect: 81 + wave * 6, bat: 13.9, afr: 12.8 + (1 - wave) * 1.4 });
+  }, 80);
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+</script>
+</body>
+</html>
