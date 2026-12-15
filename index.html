@@ -4,65 +4,59 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1016">
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
   <link rel="manifest" href="manifest.webmanifest">
   <title>Bank Remap · Thunder Gauge Lite</title>
   <style>
-    :root {
-      --bg:#0b1016;--panel:#121a22;--panel-2:#18232d;--line:#243341;--fg:#e6edf2;--dim:#8496a6;
-      --accent:#5fa8ff;--accent-2:#a67bff;--accent-3:#ffc861;--ok:#4cc38a;--warn:#f2d24b;--crit:#ff5a4e;--rz:var(--crit);
-      --font-display:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-      --font-body:"IBM Plex Sans Thai","Leelawadee UI","Tahoma",system-ui,sans-serif;--r:14px;color-scheme:dark;
-    }
-    body[data-accent="thunder"]{--accent:#3d9bff;--accent-2:#2ec4b0;--accent-3:#f0a868}
-    body[data-accent="raceline"]{--bg:#0c0708;--panel:#170e10;--panel-2:#21151a;--line:#3a2027;--accent:#ff3b30;--accent-2:#ff7a1a;--accent-3:#ffc531}
-    body[data-accent="carbon"]{--bg:#0a0c0d;--panel:#13171a;--panel-2:#1b2125;--line:#2c353b;--accent:#ffd21e;--accent-2:#2fd0ff;--accent-3:#ffe884}
+    :root{--bg:#0b1016;--panel:#121a22;--panel-2:#18232d;--line:#243341;--fg:#e6edf2;--dim:#8496a6;--accent:#3d9bff;--accent-2:#2ec4b0;--ok:#4cc38a;--warn:#f2d24b;--crit:#ff5a4e;--r:14px;color-scheme:dark}
+    body[data-accent="raceline"]{--bg:#0c0708;--panel:#170e10;--panel-2:#21151a;--line:#3a2027;--accent:#ff3b30;--accent-2:#ff7a1a}
+    body[data-accent="carbon"]{--bg:#0a0c0d;--panel:#13171a;--panel-2:#1b2125;--line:#2c353b;--accent:#ffd21e;--accent-2:#2fd0ff}
     body[data-st-bg="oled"]{--bg:#000;--panel:#09090b;--panel-2:#141417;--line:#242429}
     body[data-st-bg="navy"]{--bg:#060b1a;--panel:#0d1628;--panel-2:#142036;--line:#22345a}
-    body.redline-flash{box-shadow:inset 0 0 45px color-mix(in srgb,var(--rz) 55%,transparent)}
-    *{box-sizing:border-box}html,body{background:var(--bg);margin:0}
-    body{min-height:100vh;color:var(--fg);font-family:var(--font-body);font-size:15px;padding:0 max(14px,env(safe-area-inset-left)) 36px}
+    body.redline-flash{box-shadow:inset 0 0 45px rgba(255,90,78,.55)}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,sans-serif;font-size:15px;padding:0 14px 36px}
     .wrap{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
     header{position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
-    .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .top{display:flex;align-items:center;justify-content:space-between}
     .brand{display:flex;align-items:center;gap:10px}
-    .brand .ic{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;font:800 18px var(--font-display);color:#080c12}
-    .brand b{display:block;font:700 18px var(--font-display);background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
-    .brand span{display:block;font-size:11px;color:var(--dim)}
-    .actions{display:flex;gap:6px}
-    .pill{padding:5px 10px;border-radius:99px;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);font:600 12px var(--font-body);cursor:pointer;display:flex;align-items:center;gap:6px}
+    .ic{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;font-weight:800;color:#080c12}
+    .brand b{display:block;font-size:18px;background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;color:transparent}
+    .brand span{font-size:11px;color:var(--dim)}
+    .pill{padding:5px 10px;border-radius:99px;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);font:600 12px sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}
     .dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
     nav.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-    nav.tabs button{background:var(--panel);border:1px solid var(--line);color:var(--dim);padding:8px 2px;border-radius:10px;font:600 12px var(--font-body);cursor:pointer}
+    nav.tabs button{background:var(--panel);border:1px solid var(--line);color:var(--dim);padding:8px 2px;border-radius:10px;font:600 12px sans-serif;cursor:pointer}
     nav.tabs button.active{background:var(--panel-2);color:var(--fg);border-color:var(--accent)}
     .view{display:flex;flex-direction:column;gap:11px}.view[hidden]{display:none!important}
     .shiftlight{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:9px 10px;display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
-    .led{height:9px;border-radius:4px;background:var(--panel-2)}.led.g.on{background:var(--ok)}.led.y.on{background:var(--warn)}.led.r.on{background:var(--rz)}
+    .led{height:9px;border-radius:4px;background:var(--panel-2)}.led.g.on{background:var(--ok)}.led.y.on{background:var(--warn)}.led.r.on{background:var(--crit)}
     .cockpit{display:grid;grid-template-columns:1fr 86px;gap:10px}
     .dial{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;position:relative;display:flex;flex-direction:column;align-items:center}
-    .dial canvas{width:100%;height:155px;display:block}.dial-center{position:absolute;bottom:16px;text-align:center}
-    .dial-center .rpm{font:700 38px var(--font-display);line-height:1}.dial-center .unit{font-size:11px;color:var(--dim)}
-    .gearbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
-    .gearbox small{font-size:11px;color:var(--dim)}.gearbox b{font:700 54px var(--font-display);color:var(--accent)}
+    .dial canvas{width:100%;height:155px}.dial-center{position:absolute;bottom:16px;text-align:center}
+    .rpm{font:700 38px sans-serif;line-height:1}.unit{font-size:11px;color:var(--dim)}
+    .gearbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .gearbox small{font-size:11px;color:var(--dim)}.gearbox b{font:700 54px sans-serif;color:var(--accent)}
     .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-    .tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
-    .tile .lbl{font-size:12px;color:var(--dim)}.tile .num{font:700 26px var(--font-display);margin-top:2px}.tile .num small{font-size:13px;color:var(--dim);margin-left:3px}
-    .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
-    .card h2{margin:0 0 10px;font-size:14px;color:var(--accent);display:flex;justify-content:space-between}
+    .tile,.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+    .lbl{font-size:12px;color:var(--dim)}.num{font:700 26px sans-serif;margin-top:2px}.num small{font-size:13px;color:var(--dim);margin-left:3px}
+    .card h2{margin:0 0 10px;font-size:14px;color:var(--accent)}
     .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.row:last-child{border-bottom:0}
-    .btn{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);font:600 14px var(--font-body);cursor:pointer}
+    .btn{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);font:600 14px sans-serif;cursor:pointer}
     .btn.go{border:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#06090e;font-weight:700}
+    .btn.danger{background:rgba(255,90,78,.15);border-color:var(--crit);color:var(--crit)}
     select{background:var(--panel-2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-    canvas.chart{width:100%;height:185px;background:var(--panel-2);border-radius:10px;display:block}
-  </style>
+    canvas.chart{width:100%;height:185px;background:var(--panel-2);border-radius:10px}
+    .ssl-alert{background:rgba(255,90,78,.12);border:1px solid var(--crit);color:#ffb3ad;padding:10px;border-radius:var(--r);font-size:12px;display:none}
+     </style>
 </head>
-<body>
+<body data-accent="thunder">
 <div class="wrap">
   <header>
     <div class="top">
       <div class="brand"><div class="ic">⚡</div><div><b>BANK REMAP</b><span>Wave 110i · K-Line ECU & BLE</span></div></div>
-      <div class="actions">
+      <div style="display:flex;gap:6px">
         <button class="pill" type="button" onclick="handleBLE()"><span class="dot" id="ble-dot"></span><span id="ble-txt">DEMO</span></button>
-        <button class="pill" type="button" onclick="openSubPage('setup.html')">⚙️</button>
+        <button class="pill" type="button" onclick="goTab('look',document.querySelectorAll('nav.tabs button')[4])">⚙️</button>
       </div>
     </div>
     <nav class="tabs">
@@ -73,6 +67,8 @@
       <button type="button" onclick="goTab('look',this)">หน้าปัด</button>
     </nav>
   </header>
+
+  <div class="ssl-alert" id="ssl-box">⚠️ <b>ต้องเปิดผ่าน HTTPS://</b> ถึงจะเชื่อมต่อ Bluetooth และติดตั้งแอป PWA ได้</div>
 
   <section id="v-ride" class="view">
     <div class="shiftlight" id="shiftbar"></div>
@@ -93,141 +89,46 @@
 
   <section id="v-tune" class="view" hidden>
     <div class="card">
-      <h2><span>ค่าเซนเซอร์ ECU REAL-TIME</span></h2>
+      <h2>ค่าเซนเซอร์ ECU REAL-TIME</h2>
       <div class="row"><span>องศาไฟจุดระเบิด (IGN)</span><b id="t-ign">16.5°</b></div>
       <div class="row"><span>เวลาฉีดน้ำมัน (INJ)</span><b id="t-inj">2.45 ms</b></div>
       <div class="row"><span>แรงดันท่อไอดี (MAP)</span><b id="t-map">42 kPa</b></div>
       <div class="row"><span>อุณหภูมิไอดี (IAT)</span><b>34 °C</b></div>
     </div>
-    <div class="card"><h2>กราฟรอบเครื่อง & คันเร่ง</h2><canvas id="live-chart" class="chart" width="420" height="185"></canvas></div>
+    <div class="card"><h2>กราฟรอบเครื่อง (RPM)</h2><canvas id="live-chart" class="chart" width="420" height="185"></canvas></div>
   </section>
 
   <section id="v-drag" class="view" hidden>
     <div class="card">
-      <h2>โหมดจับเวลาแข่ง (DRAG TIMER)</h2>
-      <div class="g2" style="margin-bottom:10px">
-        <div class="tile"><div class="lbl">0 – 60 km/h</div><div class="num" id="d-60">--.--<small>s</small></div></div>
-        <div class="tile"><div class="lbl">0 – 100 km/h</div><div class="num" id="d-100">--.--<small>s</small></div></div>
-      </div>
-      <div class="tile" style="margin-bottom:10px"><div class="lbl">ระยะ 201m (1/8 Mile)</div><div class="num" id="d-201">--.--<small>s</small></div></div>
-      <button class="btn go" type="button" onclick="resetDrag()">รีเซ็ตตัวจับเวลา</button>
+      <h2>จับเวลา DRAG / 0-100 KM/H</h2>
+      <div class="row"><span>0 - 60 km/h</span><b id="d-60">--.-- วิ</b></div>
+      <div class="row"><span>0 - 100 km/h</span><b id="d-100">--.-- วิ</b></div>
+      <div class="row"><span>ระยะทาง 201m</span><b id="d-201">--.-- วิ</b></div>
+      <div class="row"><span>ระยะทาง 402m</span><b id="d-402">--.-- วิ</b></div>
+      <button class="btn go" style="margin-top:10px" onclick="resetDrag()">เริ่มจับเวลาใหม่</button>
     </div>
   </section>
 
   <section id="v-dtc" class="view" hidden>
     <div class="card">
-      <h2>ตรวจสอบรหัสปัญหา (DTC)</h2>
-      <div id="dtc-list" style="padding:12px 0;color:var(--ok);font-weight:600">✅ ไม่พบรหัสข้อผิดพลาดในกล่อง ECU</div>
-      <div class="g2"><button class="btn" type="button" onclick="scanDTC()">สแกนโค้ด</button><button class="btn go" type="button" onclick="clearDTC()">ลบโค้ดไฟโชว์</button></div>
+      <h2>วิเคราะห์โค้ดปัญหา (ECU DTC)</h2>
+      <div id="dtc-list" style="padding:10px 0;color:var(--ok)">✓ ไม่พบโค้ดไฟโชว์ผิดปกติ</div>
+      <div class="g2" style="margin-top:8px">
+        <button class="btn" onclick="document.getElementById('dtc-list').textContent='✓ สแกนแล้ว: 0 Errors'">สแกนโค้ด</button>
+        <button class="btn danger" onclick="document.getElementById('dtc-list').textContent='✓ ลบโค้ดเรียบร้อย'">ลบโค้ดไฟโชว์</button>
+      </div>
     </div>
-    <div class="card"><h2>อัปเดตเฟิร์มแวร์กล่อง</h2><button class="btn" type="button" onclick="openSubPage('update.html')">เปิดหน้าอัปเดต OTA / รีแมพ</button></div>
   </section>
 
   <section id="v-look" class="view" hidden>
     <div class="card">
-      <h2>ปรับแต่งธีมและหน้าปัด</h2>
-      <div class="row"><span>โทนสีหลัก</span><select onchange="setTheme('accent',this.value)"><option value="thunder">Thunder Blue</option><option value="raceline">Raceline Red</option><option value="carbon">Carbon Yellow</option></select></div>
-      <div class="row"><span>พื้นหลัง</span><select onchange="setTheme('stBg',this.value)"><option value="">Default Dark</option><option value="oled">OLED Black</option><option value="navy">Midnight Navy</option></select></div>
+      <h2>ตั้งค่าสีหน้าปัด & สถานะ SSL</h2>
+      <div class="row"><span>ชุดสีหลัก</span><select onchange="document.body.dataset.accent=this.value"><option value="thunder">Thunder Blue</option><option value="raceline">Raceline Red</option><option value="carbon">Carbon Yellow</option></select></div>
+      <div class="row"><span>พื้นหลัง</span><select onchange="document.body.dataset.stBg=this.value"><option value="">Dark Slate</option><option value="oled">Pure OLED</option><option value="navy">Midnight Navy</option></select></div>
+      <div class="row"><span>HTTPS / SSL</span><b id="ssl-proto">-</b></div>
+      <div class="row"><span>Web Bluetooth</span><b id="ssl-ble">-</b></div>
     </div>
   </section>
 </div>
 
-<script src="source/app_ble.js"></script>
 <script>
-  const $ = id => document.getElementById(id);
-  let simT = 0, dragStart = null, d60 = null, d100 = null, d201 = null, distM = 0;
-  const histRPM = [], histTPS = [];
-
-  const sb = $("shiftbar");
-  for (let i = 0; i < 10; i++) {
-    const d = document.createElement("div");
-    d.className = "led " + (i < 4 ? "g" : i < 7 ? "y" : "r");
-    sb.appendChild(d);
-  }
-
-  function goTab(name, btn) {
-    document.querySelectorAll(".view").forEach(v => v.hidden = true);
-    const target = $("v-" + name);
-    if (target) target.hidden = false;
-    document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
-    if (btn) btn.classList.add("active");
-  }
-
-  function openSubPage(url) {
-    if (window.TGOV && typeof window.TGOV.open === "function") window.TGOV.open(url);
-    else window.location.href = url;
-  }
-
-  async function handleBLE() {
-    if (!window.TGBLE) return alert("ไม่พบโมดูล Bluetooth");
-    if (window.TGBLE.state === "connected") { window.TGBLE.disconnect(); return; }
-    try { $("ble-txt").textContent = "กำลังค้นหา..."; await window.TGBLE.connect(); }
-    catch (err) { $("ble-txt").textContent = "DEMO"; alert("เชื่อมต่อไม่สำเร็จ: " + err.message); }
-  }
-
-  window.addEventListener("tg-ble-state", e => {
-    const ok = e.detail === "connected";
-    $("ble-dot").classList.toggle("ok", ok);
-    $("ble-txt").textContent = ok ? "BLE ON" : "DEMO";
-  });
-
-  function drawDial(rpm) {
-    const cv = $("rpm-cv"), ctx = cv.getContext("2d"), w = cv.width, h = cv.height, cx = w / 2, cy = h - 18, r = 128;
-    ctx.clearRect(0, 0, w, h);
-    ctx.lineWidth = 14; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 0); ctx.strokeStyle = "#1d2935"; ctx.stroke();
-    const pct = Math.min(1, Math.max(0, rpm / 12000));
-    const grad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
-    grad.addColorStop(0, "#3d9bff"); grad.addColorStop(0.7, "#f2d24b"); grad.addColorStop(1, "#ff5a4e");
-    ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, Math.PI + Math.PI * pct); ctx.strokeStyle = grad; ctx.stroke();
-    for (let i = 0; i < 10; i++) sb.children[i].classList.toggle("on", pct * 10 > i);
-    document.body.classList.toggle("redline-flash", rpm >= 10500);
-  }
-
-  function updateUI(d) {
-    const rpm = Math.round(d.rpm || 0), spd = Math.round(d.spd || 0), tps = Math.round(d.tps || 0);
-    $("v-rpm").textContent = rpm; $("v-spd").textContent = spd; $("v-tps").textContent = tps;
-    $("v-gear").textContent = spd === 0 ? "N" : Math.min(4, Math.max(1, Math.ceil(spd / 28)));
-    $("v-ect").textContent = (d.ect || 82).toFixed(0); $("v-bat").textContent = (d.bat || 14.1).toFixed(1); $("v-afr").textContent = (d.afr || 13.2).toFixed(1);
-    $("t-ign").textContent = (10 + rpm / 450).toFixed(1) + "°"; $("t-inj").textContent = (1.8 + tps * 0.04).toFixed(2) + " ms"; $("t-map").textContent = Math.round(30 + tps * 0.7) + " kPa";
-
-    if (spd > 2 && !dragStart) dragStart = performance.now();
-    if (dragStart) {
-      const sec = (performance.now() - dragStart) / 1000;
-      distM += (spd / 3.6) * 0.08;
-      if (spd >= 60 && !d60) { d60 = sec; $("d-60").innerHTML = sec.toFixed(2) + "<small>s</small>"; }
-      if (spd >= 100 && !d100) { d100 = sec; $("d-100").innerHTML = sec.toFixed(2) + "<small>s</small>"; }
-      if (distM >= 201 && !d201) { d201 = sec; $("d-201").innerHTML = sec.toFixed(2) + "<small>s</small>"; }
-    }
-    drawDial(rpm);
-    histRPM.push(rpm / 12000); if (histRPM.length > 60) histRPM.shift();
-    histTPS.push(tps / 100); if (histTPS.length > 60) histTPS.shift();
-    const cv = $("live-chart");
-    if (cv && cv.offsetParent !== null) {
-      const ctx = cv.getContext("2d"), w = cv.width, h = cv.height;
-      ctx.clearRect(0, 0, w, h);
-      [[histRPM, "#5fa8ff"], [histTPS, "#4cc38a"]].forEach(([arr, col]) => {
-        ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = 2.5;
-        arr.forEach((v, i) => { const x = (i / 59) * w, y = h - v * (h - 20) - 10; i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
-        ctx.stroke();
-      });
-    }
-  }
-
-  function resetDrag() { dragStart = d60 = d100 = d201 = null; distM = 0; $("d-60").innerHTML = "--.--<small>s</small>"; $("d-100").innerHTML = "--.--<small>s</small>"; $("d-201").innerHTML = "--.--<small>s</small>"; }
-  function scanDTC() { $("dtc-list").style.color = "var(--warn)"; $("dtc-list").textContent = "⏳ กำลังอ่านค่าจากกล่อง ECU..."; setTimeout(() => { $("dtc-list").style.color = "var(--ok)"; $("dtc-list").textContent = "✅ ไม่พบรหัสข้อผิดพลาด (0 Codes)"; }, 600); }
-  function clearDTC() { $("dtc-list").style.color = "var(--ok)"; $("dtc-list").textContent = "🧹 ล้างหน่วยความจำรหัสปัญหาเรียบร้อย"; }
-  function setTheme(key, val) { if (val) document.body.dataset[key] = val; else delete document.body.dataset[key]; }
-
-  if (window.TGBLE) window.TGBLE.onData(data => updateUI(data));
-  setInterval(() => {
-    if (window.TGBLE && window.TGBLE.state === "connected") return;
-    simT += 0.08;
-    const wave = (Math.sin(simT) + 1) / 2, rpm = 1400 + wave * 9600, spd = Math.max(0, (rpm - 1500) * 0.012);
-    updateUI({ rpm, spd, tps: Math.round(wave * 100), ect: 81 + wave * 6, bat: 13.9, afr: 12.8 + (1 - wave) * 1.4 });
-  }, 80);
-
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
-</script>
-</body>
-</html>
