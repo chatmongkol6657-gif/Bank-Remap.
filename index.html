@@ -132,3 +132,118 @@
 </div>
 
 <script>
+const $ = id => document.getElementById(id);
+  let isDemo = false, simT = 0, dragStart = null, d60 = null, d100 = null, d201 = null, distM = 0;
+  const histRPM = [], histTPS = [];
+
+  const sb = $("shiftbar");
+  if (sb) {
+    for (let i = 0; i < 10; i++) {
+      const d = document.createElement("div");
+      d.className = "led " + (i < 4 ? "g" : i < 7 ? "y" : "r");
+      sb.appendChild(d);
+    }
+  }
+
+  function goTab(name, btn) {
+    document.querySelectorAll(".view").forEach(v => v.hidden = true);
+    const target = $("v-" + name);
+    if (target) target.hidden = false;
+    document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+  }
+
+  function openSubPage(url) {
+    if (window.TGOV && typeof window.TGOV.open === "function") window.TGOV.open(url);
+    else window.location.href = url;
+  }
+
+  async function handleBLE() {
+    if (!window.TGBLE) return alert("ไม่พบโมดูล Bluetooth");
+    if (window.TGBLE.state === "connected") { window.TGBLE.disconnect(); return; }
+    try {
+      $("ble-txt").textContent = "กำลังค้นหา...";
+      await window.TGBLE.connect();
+    } catch (err) {
+      $("ble-txt").textContent = isDemo ? "DEMO ON" : "READY";
+      alert("เชื่อมต่อไม่สำเร็จ: " + err.message);
+    }
+  }
+
+  function toggleDemo() {
+    isDemo = !isDemo;
+    $("ble-txt").textContent = isDemo ? "DEMO ON" : "READY";
+    if (!isDemo) updateUI({ rpm: 0, spd: 0, tps: 0, ect: 0, bat: 0.0, afr: 0.0 });
+  }
+
+  window.addEventListener("tg-ble-state", e => {
+    const ok = e.detail === "connected";
+    if (ok) isDemo = false;
+    $("ble-dot").classList.toggle("ok", ok);
+    $("ble-txt").textContent = ok ? "BLE ON" : "READY";
+  });
+
+  function drawDial(rpm) {
+    const cv = $("rpm-cv"); if (!cv) return;
+    const ctx = cv.getContext("2d"), w = cv.width, h = cv.height, cx = w / 2, cy = h - 18, r = 128;
+    ctx.clearRect(0, 0, w, h);
+    ctx.lineWidth = 14; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 0); ctx.strokeStyle = "#1d2935"; ctx.stroke();
+    const pct = Math.min(1, Math.max(0, rpm / 12000));
+    if (pct > 0) {
+      const grad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
+      grad.addColorStop(0, "#3d9bff"); grad.addColorStop(0.7, "#f2d24b"); grad.addColorStop(1, "#ff5a4e");
+      ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, Math.PI + Math.PI * pct); ctx.strokeStyle = grad; ctx.stroke();
+    }
+    if (sb) for (let i = 0; i < 10; i++) sb.children[i].classList.toggle("on", pct * 10 > i);
+    document.body.classList.toggle("redline-flash", rpm >= 10500);
+  }
+
+  function updateUI(d) {
+    const rpm = Math.round(d.rpm || 0), spd = Math.round(d.spd || 0), tps = Math.round(d.tps || 0);
+    if ($("v-rpm")) $("v-rpm").textContent = rpm;
+    if ($("v-spd")) $("v-spd").textContent = spd;
+    if ($("v-tps")) $("v-tps").textContent = tps;
+    if ($("v-gear")) $("v-gear").textContent = spd === 0 ? "N" : Math.min(4, Math.max(1, Math.ceil(spd / 28)));
+    if ($("v-ect")) $("v-ect").textContent = (d.ect || 0).toFixed(0);
+    if ($("v-bat")) $("v-bat").textContent = (d.bat || 0).toFixed(1);
+    if ($("v-afr")) $("v-afr").textContent = (d.afr || 0).toFixed(1);
+    if ($("t-ign")) $("t-ign").textContent = (rpm ? (10 + rpm / 450).toFixed(1) : "0.0") + "°";
+    if ($("t-inj")) $("t-inj").textContent = (rpm ? (1.8 + tps * 0.04).toFixed(2) : "0.00") + " ms";
+    if ($("t-map")) $("t-map").textContent = Math.round(30 + tps * 0.7) + " kPa";
+
+    if (spd > 2 && !dragStart) dragStart = performance.now();
+    if (dragStart) {
+      const sec = (performance.now() - dragStart) / 1000;
+      distM += (spd / 3.6) * 0.08;
+      if (spd >= 60 && !d60) { d60 = sec; $("d-60").innerHTML = sec.toFixed(2) + "<small>s</small>"; }
+      if (spd >= 100 && !d100) { d100 = sec; $("d-100").innerHTML = sec.toFixed(2) + "<small>s</small>"; }
+      if (distM >= 201 && !d201) { d201 = sec; $("d-201").innerHTML = sec.toFixed(2) + "<small>s</small>"; }
+    }
+    drawDial(rpm);
+  }
+
+  function resetDrag() {
+    dragStart = d60 = d100 = d201 = null; distM = 0;
+    if ($("d-60")) $("d-60").innerHTML = "--.--<small>s</small>";
+    if ($("d-100")) $("d-100").innerHTML = "--.--<small>s</small>";
+    if ($("d-201")) $("d-201").innerHTML = "--.--<small>s</small>";
+  }
+
+  if ($("ssl-proto")) $("ssl-proto").textContent = location.protocol === "https:" ? "HTTPS (พร้อมใช้)" : location.protocol;
+  if ($("ssl-ble")) $("ssl-ble").textContent = navigator.bluetooth ? "รองรับ" : "ไม่รองรับ";
+  if ($("ble-txt")) $("ble-txt").textContent = "READY";
+
+  // เริ่มต้นให้นิ่งเป็น 0 ไม่จำลองเองจนกว่าจะต่อรถจริง
+  updateUI({ rpm: 0, spd: 0, tps: 0, ect: 0, bat: 0.0, afr: 0.0 });
+
+  if (window.TGBLE) window.TGBLE.onData(data => updateUI(data));
+  setInterval(() => {
+    if (!isDemo || (window.TGBLE && window.TGBLE.state === "connected")) return;
+    simT += 0.08;
+    const wave = (Math.sin(simT) + 1) / 2, rpm = 1400 + wave * 9600, spd = Math.max(0, (rpm - 1500) * 0.012);
+    updateUI({ rpm, spd, tps: Math.round(wave * 100), ect: 81 + wave * 6, bat: 13.9, afr: 12.8 + (1 - wave) * 1.4 });
+  }, 80);
+</script>
+</body>
+</html>
