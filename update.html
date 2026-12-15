@@ -1,0 +1,179 @@
+```html
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b0e14">
+  <script>
+    (function () {
+      var p = null;
+      try { p = window.parent !== window && window.parent.TGOV ? window.parent : null; } catch (e) {}
+      if (!p) { location.replace("./"); return; }
+      window.TGBACK = function (r) { p.TGOV.close(r); };
+      document.addEventListener("DOMContentLoaded", function () {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = "✕";
+        b.setAttribute("aria-label", "close");
+        b.style.cssText = "position:fixed;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:1px solid #2a3346;background:#141924;color:#e8edf6;font:18px system-ui;cursor:pointer;z-index:9";
+        b.onclick = function () { p.TGOV.close(false); };
+        document.body.appendChild(b);
+      });
+    })();
+  </script>
+  <title>อัปเดตเฟิร์มแวร์ OTA</title>
+  <style>
+    :root{--bg:#0b0e14;--p:#141924;--p2:#1b2130;--ln:#2a3346;--fg:#e8edf6;--mu:#8d97ab;--a:#ff3b30;--a2:#ff7a1a;--ok:#3ccf7a;--wn:#f2d24b;--cr:#ff5a4e}
+    *{box-sizing:border-box}html,body{background:var(--bg);margin:0}
+    body{color:var(--fg);font:15px/1.5 "IBM Plex Sans Thai","Leelawadee UI",Tahoma,system-ui,sans-serif;padding:20px max(16px,env(safe-area-inset-left)) 40px}
+    .w{max-width:460px;margin:0 auto}h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 10px}
+    .sub{color:var(--mu);margin:0 0 16px;font-size:13px}
+    .c{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:16px;margin-bottom:14px}
+    .drop{border:2px dashed var(--ln);border-radius:12px;padding:24px 14px;text-align:center;background:var(--p2);cursor:pointer;transition:.15s}
+    .drop.has{border-color:var(--a2);background:color-mix(in srgb,var(--a2) 10%,var(--p2))}
+    .drop b{display:block;font-size:15px;margin-top:6px}
+    .drop small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
+    .r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--ln);font-size:14px}.r:first-of-type{border-top:0}
+    .b{width:100%;font-family:inherit;font-weight:600;font-size:15px;color:#fff;border:0;border-radius:10px;padding:13px;cursor:pointer;background:linear-gradient(90deg,var(--a),var(--a2))}
+    .b:disabled{opacity:.45;cursor:not-allowed}
+    .bar-bg{height:10px;background:var(--p2);border-radius:99px;overflow:hidden;margin-top:14px;display:none}
+    .bar-fg{height:100%;width:0%;background:linear-gradient(90deg,var(--a),var(--ok));transition:width .15s}
+    .st{margin-top:12px;font-size:13px;text-align:center;color:var(--mu)}
+    .ok{color:var(--ok)}.wn{color:var(--wn)}.cr{color:var(--cr)}
+    .note{background:color-mix(in srgb,var(--wn) 10%,var(--p));border:1px solid color-mix(in srgb,var(--wn) 30%,var(--ln));color:var(--wn);border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:14px}
+  </style>
+</head>
+<body>
+<div class="w">
+  <h1>อัปเดตเฟิร์มแวร์ (OTA)</h1>
+  <p class="sub">อัปเกรดซอฟต์แวร์บอร์ด ESP32 แบบไร้สายผ่าน Wi-Fi (192.168.4.1)</p>
+
+  <div class="note">⚠️ <b>ข้อควรระวัง:</b> เชื่อมต่อ Wi-Fi ชื่อ <b>ThunderGauge-AP</b> ก่อนเริ่ม และห้ามปิดสวิตช์กุญแจขณะกำลังอัปโหลดไฟล์</div>
+
+  <div class="c">
+    <h2>1 · เลือกไฟล์เฟิร์มแวร์ (.bin)</h2>
+    <label class="drop" id="drop" for="bin">
+      <div style="font-size:30px">📦</div>
+      <b id="fn">แตะเพื่อเลือกไฟล์ thunder_gauge_lite.bin</b>
+      <small id="fs">รองรับเฉพาะไฟล์ไบนารี ESP32 (.bin) ขนาดไม่เกิน 1.8 MB</small>
+      <input type="file" id="bin" accept=".bin,application/octet-stream" hidden>
+    </label>
+  </div>
+
+  <div class="c">
+    <h2>2 · รายละเอียดและติดตั้ง</h2>
+    <div class="r"><span>ปลายทางอัปเดต</span><b>http://192.168.4.1/update</b></div>
+    <div class="r"><span>ขนาดไฟล์</span><b id="fsize">--</b></div>
+    <div class="r"><span>สถานะความพร้อม</span><b id="fvalid" class="mu">รอเลือกไฟล์</b></div>
+
+    <div style="margin-top:14px">
+      <button type="button" class="b" id="go" disabled>เริ่มอัปเดตเฟิร์มแวร์</button>
+    </div>
+    <div class="bar-bg" id="pwrap"><div class="bar-fg" id="pbar"></div></div>
+    <div class="st" id="st"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var inp = document.getElementById("bin");
+  var drop = document.getElementById("drop");
+  var go = document.getElementById("go");
+  var st = document.getElementById("st");
+  var selectedFile = null;
+
+  inp.addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    var fvalid = document.getElementById("fvalid");
+    if (!f) return;
+
+    document.getElementById("fn").textContent = f.name;
+    document.getElementById("fsize").textContent = (f.size / 1024).toFixed(1) + " KB";
+
+    // ตรวจสอบนามสกุลไฟล์และขนาดสูงสุดตาม partitions.csv (1.87MB = 1966080 bytes)
+    if (!f.name.toLowerCase().endsWith(".bin")) {
+      fvalid.className = "cr";
+      fvalid.textContent = "ไฟล์ไม่ถูกต้อง (ต้องเป็น .bin)";
+      go.disabled = true;
+      return;
+    }
+    if (f.size > 1966080 || f.size < 10240) {
+      fvalid.className = "cr";
+      fvalid.textContent = "ขนาดไฟล์ผิดปกติ";
+      go.disabled = true;
+      return;
+    }
+
+    // ตรวจสอบ Magic Byte ตัวแรกของ ESP32 Firmware (0xE9)
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      var head = new Uint8Array(ev.target.result);
+      if (head[0] !== 0xE9) {
+        fvalid.className = "cr";
+        fvalid.textContent = "ไม่ใช่ไฟล์เฟิร์มแวร์ ESP32 (Invalid Header)";
+        go.disabled = true;
+        return;
+      }
+      selectedFile = f;
+      drop.classList.add("has");
+      fvalid.className = "ok";
+      fvalid.textContent = "ตรวจสอบผ่าน (ESP32 Image ✓)";
+      go.disabled = false;
+    };
+    reader.readAsArrayBuffer(f.slice(0, 4));
+  });
+
+  go.onclick = function () {
+    if (!selectedFile) return;
+    go.disabled = true;
+    inp.disabled = true;
+    document.getElementById("pwrap").style.display = "block";
+    st.className = "st wn";
+    st.textContent = "กำลังอัปโหลดเฟิร์มแวร์... ห้ามปิดไฟเลี้ยงบอร์ด";
+
+    var fd = new FormData();
+    fd.append("update", selectedFile);
+
+    var xhr = new XMLHttpRequest();
+    xhr.upload.onprogress = function (e) {
+      if (e.lengthComputable) {
+        var pct = Math.round((e.loaded / e.total) * 100);
+        document.getElementById("pbar").style.width = pct + "%";
+        st.textContent = "กำลังส่งข้อมูล: " + pct + "%";
+      }
+    };
+
+    xhr.onload = function () {
+      if (xhr.status === 200) {
+        var sec = 5;
+        st.className = "st ok";
+        var timer = setInterval(function () {
+          st.textContent = "✅ อัปเดตสำเร็จ! บอร์ดกำลังรีบูตใน " + sec + " วินาที...";
+          if (--sec < 0) {
+            clearInterval(timer);
+            if (window.TGBACK) window.TGBACK(true);
+          }
+        }, 1000);
+      } else {
+        st.className = "st cr";
+        st.textContent = "❌ อัปเดตล้มเหลว (" + xhr.status + ")";
+        go.disabled = false;
+        inp.disabled = false;
+      }
+    };
+
+    xhr.onerror = function () {
+      st.className = "st cr";
+      st.textContent = "⚠️ ไม่สามารถติดต่อ 192.168.4.1 ได้ (กรุณาต่อ Wi-Fi ThunderGauge-AP)";
+      go.disabled = false;
+      inp.disabled = false;
+    };
+
+    xhr.open("POST", "http://192.168.4.1/update", true);
+    xhr.send(fd);
+  };
+})();
+</script>
+</body>
+</html>
