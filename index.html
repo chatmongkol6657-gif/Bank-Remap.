@@ -73,13 +73,12 @@
   th.row-h { position: sticky; left: 0; z-index: 3; background: #131d2d; color: var(--primary); }
   td.cur-cell { background: var(--primary) !important; color: #000 !important; font-weight: 900; }
   td.has-val { background: rgba(14,165,233,0.18); color: #fff; }
-
-  select, input[type="color"], input[type="file"] { background: var(--card-2); color: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 11px; }
+   select, input[type="color"], input[type="file"] { background: var(--card-2); color: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 11px; }
 </style>
 </head>
 <body>
 <div class="app-wrap">
-    <!-- HEADER -->
+
   <header>
     <div class="top-row">
       <div class="brand">
@@ -109,7 +108,6 @@
     </div>
   </header>
 
-  <!-- NAVIGATION -->
   <nav>
     <button class="active" onclick="openTab('tab-gauge', this)">GAUGE</button>
     <button onclick="openTab('tab-drag', this)">DRAG LOG</button>
@@ -169,3 +167,4 @@
       </div>
 
       <div class="drag-row"><span>60 FT (18.3m)</span><b id="t-60ft">--.-- วินาที</b></div>
+      <div class="drag-row"><span>100 M</span><b id="t-100m">--.-- วินาที</b></div>
