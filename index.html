@@ -4,19 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1016">
-  <link rel="manifest" href="manifest.webmanifest">
   <title>Thunder Gauge Lite</title>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
+  <script>
+    // ระบบดักจับ Error แสดงผลบนหน้าจอทันทีหากมีจุดผิดพลาด
+    window.onerror = function(m, u, l, c, e) {
+      var t = m + " @" + l + ":" + c + (e && e.stack ? "\n" + e.stack : "");
+      var d = document.getElementById("tg-err");
+      if (!d && document.body) {
+        d = document.createElement("pre");
+        d.id = "tg-err";
+        d.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:2147483647;margin:0;padding:8px;max-height:35vh;overflow:auto;white-space:pre-wrap;font:11px monospace;background:#400;color:#fdd";
+        document.body.appendChild(d);
+      }
+      if (d) d.textContent += t + "\n";
+    };
+  </script>
   <style>
     :root {
       --bg: #0b1016; --panel: #121a22; --panel-2: #18232d; --line: #243341;
       --fg: #e6edf2; --dim: #8496a6;
       --accent: #5fa8ff; --accent-2: #a67bff; --accent-3: #ffc861;
       --ok: #4cc38a; --warn: #f2d24b; --crit: #ff5a4e; --rz: var(--crit);
-      --font-display: "Chakra Petch", system-ui, sans-serif;
-      --font-body: "IBM Plex Sans Thai", system-ui, sans-serif;
+      --font-display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-body: "IBM Plex Sans Thai", "Leelawadee UI", "Tahoma", system-ui, sans-serif;
       --r: 14px; --ns: 1;
       color-scheme: dark;
     }
@@ -40,7 +50,6 @@
     body[data-st-sun="1"] { --fg: #fff; --dim: #d8e0e8; --line: #465362; }
     body.redline-flash    { box-shadow: inset 0 0 45px color-mix(in srgb, var(--rz) 55%, transparent); }
 
-    @keyframes tgFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     * { box-sizing: border-box; }
     html, body { background: var(--bg); margin: 0; }
     body {
@@ -50,7 +59,7 @@
     }
     .wrap { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 
-    header { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); padding: 12px 0 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+    header { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 12px 0 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
     .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .brand .ic { width: 36px; height: 36px; border-radius: 10px; flex: none; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: grid; place-items: center; font: 800 18px var(--font-display); color: #080c12; }
@@ -65,17 +74,15 @@
     nav.tabs button { background: var(--panel); border: 1px solid var(--line); color: var(--dim); padding: 8px 2px; border-radius: 10px; font: 600 12px var(--font-body); cursor: pointer; transition: .15s; }
     nav.tabs button.active { background: var(--panel-2); color: var(--fg); border-color: var(--accent); }
 
-    .view { display: flex; flex-direction: column; gap: 11px; animation: tgFade .18s ease; }
+    .view { display: flex; flex-direction: column; gap: 11px; }
     .view[hidden] { display: none !important; }
 
-    /* Shift Light 10 LEDs */
     .shiftlight { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 9px 10px; display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
     .led { height: 9px; border-radius: 4px; background: var(--panel-2); transition: .05s; }
     .led.g.on { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
     .led.y.on { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
     .led.r.on { background: var(--rz); box-shadow: 0 0 12px var(--rz); }
 
-    /* Cockpit: Dial + Gear */
     .cockpit { display: grid; grid-template-columns: 1fr 86px; gap: 10px; }
     .dial { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; position: relative; display: flex; flex-direction: column; align-items: center; }
     .dial canvas { width: 100%; height: 155px; display: block; }
@@ -87,7 +94,6 @@
     .gearbox small { font-size: 11px; color: var(--dim); letter-spacing: .08em; }
     .gearbox b { font: 700 54px var(--font-display); line-height: 1.05; background: linear-gradient(180deg, var(--accent-3), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-    /* Tiles & Cards */
     .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
@@ -110,18 +116,17 @@
   <header>
     <div class="top">
       <div class="brand">
-        <div class="ic" id="hd-ic">⚡</div>
+        <div class="ic">⚡</div>
         <div>
           <b id="hd-nm">THUNDER GAUGE</b>
           <span id="hd-sb">Wave 110i · K-Line ECU & BLE</span>
         </div>
       </div>
       <div class="actions">
-        <button class="pill" onclick="handleBLE()"><span class="dot" id="ble-dot"></span><span id="ble-txt">DEMO</span></button>
-        <button class="pill" onclick="TGOV.open('setup.html')" aria-label="Setup">⚙️</button>
+        <button class="pill" type="button" onclick="handleBLE()"><span class="dot" id="ble-dot"></span><span id="ble-txt">DEMO</span></button>
+        <button class="pill" type="button" onclick="openSubPage('setup.html')">⚙️</button>
       </div>
     </div>
     <nav class="tabs">
-      <button class="active" onclick="goTab('ride',this)">ขับขี่</button>
-      <button onclick="goTab('tune',this)">ค่าสด ECU</button>
-      <button onclick="goTab('race',this)">จับเวลา</button>
+      <button type="button" class="active" onclick="goTab('ride',this)">ขับขี่</button>
+      <button type="button" onclick="goTab('tune',this)">ค่าสด ECU</button>
